@@ -88,5 +88,6 @@ What changes, roughly in order:
    measure rule precision on your data instead of the seed's.
 6. **Scale.** The whole-model rebuild is fine for thousands of applications. Beyond that, resolve
    incrementally per changed observation, and add history (validity intervals on edges).
-7. **A durable workflow engine** in the orchestrator's place, such as Temporal or Restate, as soon as
+7. **A durable workflow engine** in the orchestrator's place, such as Temporal, Restate or
+   [Aqueduct](https://github.com/raskell-io/aqueduct), as soon as
    workflows wait on people for days (approvals, absences, reminders by email) or fan out widely (ADR 0005).

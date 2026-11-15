@@ -12,7 +12,12 @@ orchestrator, and it belongs in the design, not in a corner of the API.
 **Decision.** Orchestration is an intrinsic component with its own process. The API (`itx serve`) is the
 control plane: it starts runs and reads their state, and never executes them. Workflows run in the
 orchestrator (`itx worker`), which scales and fails independently of the API. The design names the role,
-not a product: in production it is a durable workflow engine such as Temporal or Restate. The reference
+not a product: in production it is a durable workflow engine such as Temporal, Restate or [Aqueduct](https://github.com/raskell-io/aqueduct).
+Aqueduct, a durable execution engine in Rust from the same author, is built for this kind of work: it
+journals every step before it counts, waits for a person with a timeout (signals, and ids anyone outside
+the engine can complete, with escalation when nobody answers), and runs steps on workers in any language
+over gRPC or HTTP/JSON, so the steps here could stay in Go. It is young, and its own README asks not to
+depend on it yet, so it is an option to evaluate, not the default. The reference
 ships a minimal orchestrator over PostgreSQL behind the same contract (idempotent steps that pass only a
 run id, retries with backoff, resume after a crash, schedules, runs visible at `/runs`), so it still runs
 on a laptop with nothing else installed.

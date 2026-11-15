@@ -117,7 +117,7 @@ One binary, `itx`, runs as two processes. `itx serve` is the control plane: REST
 and read their state. `itx worker` is the workflow orchestrator: it claims runs with `SELECT ... FOR UPDATE
 SKIP LOCKED`, keeps a heartbeat so another worker can take over a run whose process died, retries steps and
 enqueues scheduled ingests; model builds serialise on an advisory lock. Both scale independently. In
-production the orchestrator role belongs to a durable workflow engine such as Temporal or Restate (ADR 0005). The web UI is
+production the orchestrator role belongs to a durable workflow engine such as Temporal, Restate or Aqueduct (ADR 0005). The web UI is
 a separate Next.js process that proxies `/api/v1` to itx. See [operations.md](operations.md).
 
 ## Decisions

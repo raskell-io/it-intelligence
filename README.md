@@ -104,7 +104,7 @@ docs/          architecture, the Context Model, resolution, scoring, agents, ope
 
 The stack is open source and unsurprising: LinkML, Go, PostgreSQL, the official MCP Go SDK, Next.js,
 Mermaid. Workflow orchestration is its own component: the API starts runs, and a separate worker process
-runs them. In production that role belongs to a durable workflow engine such as Temporal or Restate; the
+runs them. In production that role belongs to a durable workflow engine such as Temporal, Restate or Aqueduct; the
 reference ships a minimal orchestrator over PostgreSQL behind the same contract, so it runs on a laptop with
 nothing else installed (see `docs/adr/0005-workflow-orchestration-apart-from-the-api.md`).
 
