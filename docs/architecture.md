@@ -113,13 +113,15 @@ allow cannot be stored.
 
 ## Runtime
 
-One binary, `itx`, serves REST, MCP and the workflow runner in one process. Several replicas can run
-side by side: the runner claims work with `SELECT ... FOR UPDATE SKIP LOCKED`, a heartbeat lets another
-replica take over a run whose process died, and model builds serialise on an advisory lock. The web UI is
+One binary, `itx`, runs as two processes. `itx serve` is the control plane: REST and MCP, which start runs
+and read their state. `itx worker` is the workflow orchestrator: it claims runs with `SELECT ... FOR UPDATE
+SKIP LOCKED`, keeps a heartbeat so another worker can take over a run whose process died, retries steps and
+enqueues scheduled ingests; model builds serialise on an advisory lock. Both scale independently. In
+production the orchestrator role belongs to a durable workflow engine such as Temporal or Restate (ADR 0005). The web UI is
 a separate Next.js process that proxies `/api/v1` to itx. See [operations.md](operations.md).
 
 ## Decisions
 
 The reasons behind the larger choices are in [adr/](adr/): the ontology in LinkML (0001), a generic store
-with our own vocabulary generator (0002), no workflow engine (0003), and no code generators for REST and
-SQL (0004).
+with our own vocabulary generator (0002), no code generators for REST and SQL (0004), and workflow
+orchestration as its own component, apart from the API (0005, which supersedes 0003).

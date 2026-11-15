@@ -6,15 +6,19 @@ How to run it, configure it, look into it, and what changes when it runs for a r
 
 ```text
  ┌──────────────┐     ┌──────────────────────────────────┐     ┌────────────┐
- │ web (Next.js)│────▶│ itx serve                        │────▶│ PostgreSQL │
+ │ web (Next.js)│────▶│ itx serve: the control plane     │────▶│ PostgreSQL │
  │ :3000        │     │ :8080 /api/v1  /mcp  /healthz    │     │            │
- └──────────────┘     │ workflow runner (+ schedules)    │     └────────────┘
+ └──────────────┘     └──────────────────────────────────┘     │            │
+                      ┌──────────────────────────────────┐     │            │
+                      │ itx worker: the orchestrator     │────▶│            │
+                      │ runs workflows (+ schedules)     │     └────────────┘
                       └──────────────────────────────────┘
 ```
 
 | Process | Command | Notes |
 |---|---|---|
-| itx | `itx serve [-addr :8080] [-schedules] [-no-runner]` | REST, MCP and the runner in one process; stateless apart from PostgreSQL and `var/` |
+| itx serve | `itx serve [-addr :8080] [-with-worker]` | REST and MCP: starts runs, never runs them; `-with-worker` adds a worker in-process for local development |
+| itx worker | `itx worker [-schedules]` | the workflow orchestrator; replicas share the runs; stateless apart from PostgreSQL and `var/` |
 | web | `node server.js` (image) or `next start` | proxies `/api/v1` to `ITX_API` at request time |
 | PostgreSQL | 17 | the only state that matters |
 
@@ -41,7 +45,8 @@ the connectors read live sources.
 ## The itx command
 
 ```text
-itx serve                       REST, MCP, runner
+itx serve                       REST and MCP, the control plane
+itx worker                      the workflow orchestrator: runs workflows and schedules
 itx migrate                     apply the vocabulary and the migrations (every command does this first)
 itx seed                        list the configured sources
 itx ingest [-source X] [-inline]  run IngestAll or IngestSource and wait; -inline runs it in this process
@@ -83,5 +88,5 @@ What changes, roughly in order:
    measure rule precision on your data instead of the seed's.
 6. **Scale.** The whole-model rebuild is fine for thousands of applications. Beyond that, resolve
    incrementally per changed observation, and add history (validity intervals on edges).
-7. **A workflow engine,** if workflows start waiting on people or events for days or fan out widely
-   (ADR 0003).
+7. **A durable workflow engine** in the orchestrator's place, such as Temporal or Restate, as soon as
+   workflows wait on people for days (approvals, absences, reminders by email) or fan out widely (ADR 0005).

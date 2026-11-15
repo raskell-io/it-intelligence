@@ -37,7 +37,7 @@ test: ## unit tests (mappers, resolver, runner, query layer)
 lint: ## go vet
 	$(MISE) go vet ./...
 
-up: ## start PostgreSQL, itx and web with docker compose
+up: ## start PostgreSQL, the API, the workflow worker and the web UI with docker compose
 	$(COMPOSE) up -d --build
 
 down: ## stop and remove the compose stack and its data
@@ -66,8 +66,8 @@ dev-db: ## start a PostgreSQL container on port 55432 for local development
 dev-ingest: build ## ingest the seed into the local database, in this process
 	ITX_DATABASE_URL=$(DEV_DB) ./bin/itx ingest -inline
 
-dev-serve: build ## serve REST and MCP on :8080 against the local database
-	ITX_DATABASE_URL=$(DEV_DB) ./bin/itx serve
+dev-serve: build ## serve REST and MCP on :8080, with a worker in the same process, against the local database
+	ITX_DATABASE_URL=$(DEV_DB) ./bin/itx serve -with-worker
 
 dev-web: ## the web UI on :3000 against itx on :8080
 	cd web && $(MISE) npm install --no-audit --no-fund && ITX_API=http://localhost:8080 $(MISE) npx next dev -p 3000

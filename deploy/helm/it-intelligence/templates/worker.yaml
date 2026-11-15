@@ -1,0 +1,19 @@
+# The workflow orchestrator, apart from the API: it claims runs, executes their steps with retries,
+# resumes interrupted runs and enqueues scheduled ingests. No ports; the API only starts runs.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ .Release.Name }}-worker, labels: {app.kubernetes.io/name: itx-worker}}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector: {matchLabels: {app.kubernetes.io/name: itx-worker, app.kubernetes.io/instance: {{ .Release.Name }}}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: itx-worker, app.kubernetes.io/instance: {{ .Release.Name }}}}
+    spec:
+      containers:
+        - name: worker
+          image: {{ .Values.image.itx }}
+          args: ["worker"]
+          env:
+            - name: ITX_DATABASE_URL
+              valueFrom: {secretKeyRef: {name: {{ .Values.database.existingSecret }}, key: url}}
+            - {name: ITX_SCHEDULES, value: {{ ternary "1" "0" .Values.worker.schedules | quote }}}

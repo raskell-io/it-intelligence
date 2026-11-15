@@ -6,7 +6,9 @@ database:
   # A Secret with key url: postgres://user:password@host:5432/db
   existingSecret: it-intelligence-db
 itx:
-  replicas: 2          # several replicas share the workflow runs (FOR UPDATE SKIP LOCKED)
+  replicas: 2          # the API: answers calls and starts runs, never runs them
+worker:
+  replicas: 2          # the workflow orchestrator; replicas share the runs (FOR UPDATE SKIP LOCKED)
   schedules: true      # ingest every source on its interval
 web:
   replicas: 1

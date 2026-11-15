@@ -1,6 +1,7 @@
 // Command itx is the one binary of it-intelligence.
 //
-//	itx serve      REST on /api/v1, MCP on /mcp, the workflow runner, health on /healthz
+//	itx serve      REST on /api/v1, MCP on /mcp, health on /healthz: the control plane
+//	itx worker     the workflow orchestrator: runs workflows and schedules
 //	itx migrate    apply the vocabulary and the store migrations
 //	itx seed       register the configured sources and their data sets
 //	itx ingest     run IngestAll (or IngestSource for one source) and wait for it
@@ -44,7 +45,8 @@ import (
 
 const usage = `itx: the it-intelligence binary
 
-  itx serve [-addr :8080] [-schedules]   REST, MCP and the workflow runner
+  itx serve [-addr :8080] [-with-worker] REST and MCP: the control plane; starts runs, never runs them
+  itx worker [-schedules]                 the workflow orchestrator: runs workflows and schedules
   itx migrate                             apply the vocabulary and migrations
   itx seed                                register the configured data sets
   itx ingest [-source NAME] [-inline]     ingest everything (or one source) and wait
@@ -124,6 +126,8 @@ func run(ctx context.Context, log *slog.Logger, cmd string, args []string) error
 		return seed(ctx, log)
 	case "serve":
 		return serve(ctx, log, args)
+	case "worker":
+		return worker(ctx, log, args)
 	case "ingest":
 		return ingest(ctx, log, args)
 	case "verify":
@@ -155,8 +159,10 @@ func seed(ctx context.Context, log *slog.Logger) error {
 func serve(ctx context.Context, log *slog.Logger, args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	addr := fs.String("addr", getenv("ITX_ADDR", ":8080"), "listen address")
-	schedules := fs.Bool("schedules", os.Getenv("ITX_SCHEDULES") == "1", "ingest every source on its interval")
-	noRunner := fs.Bool("no-runner", false, "do not run workflows in this process")
+	// The API is the control plane: it starts runs and reads their state, and leaves running them to the
+	// orchestrator (itx worker). -with-worker runs both in one process, for local development only.
+	withWorker := fs.Bool("with-worker", os.Getenv("ITX_WITH_WORKER") == "1", "also run workflows in this process (local development)")
+	schedules := fs.Bool("schedules", os.Getenv("ITX_SCHEDULES") == "1", "with -with-worker: ingest every source on its interval")
 	fs.Parse(args)
 	e, err := open(ctx, log)
 	if err != nil {
@@ -168,12 +174,12 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 		return err
 	}
 	r := e.runner(prov)
-	if *schedules {
-		for _, s := range workflows.Schedules(e.cfg) {
-			r.AddSchedule(s)
+	if *withWorker {
+		if *schedules {
+			for _, s := range workflows.Schedules(e.cfg) {
+				r.AddSchedule(s)
+			}
 		}
-	}
-	if !*noRunner {
 		go r.Start(ctx)
 	}
 	people, err := rest.LoadPeople(e.cfg.Path("config/people.yaml"))
@@ -204,6 +210,32 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 	return nil
 }
 
+// worker runs the workflow orchestrator on its own, apart from the API: it claims runs, executes their steps
+// with retries, resumes interrupted runs, and enqueues scheduled ingests. Several workers can run side by side.
+func worker(ctx context.Context, log *slog.Logger, args []string) error {
+	fs := flag.NewFlagSet("worker", flag.ExitOnError)
+	schedules := fs.Bool("schedules", os.Getenv("ITX_SCHEDULES") == "1", "ingest every source on its interval")
+	fs.Parse(args)
+	e, err := open(ctx, log)
+	if err != nil {
+		return err
+	}
+	defer e.store.Close()
+	prov, err := provider.New(e.cfg.Provider)
+	if err != nil {
+		return err
+	}
+	r := e.runner(prov)
+	if *schedules {
+		for _, s := range workflows.Schedules(e.cfg) {
+			r.AddSchedule(s)
+		}
+	}
+	log.Info("worker", "provider", prov.Name(), "schedules", *schedules)
+	r.Start(ctx)
+	return nil
+}
+
 func logRequests(log *slog.Logger, h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -217,7 +249,7 @@ func logRequests(log *slog.Logger, h http.Handler) http.Handler {
 func ingest(ctx context.Context, log *slog.Logger, args []string) error {
 	fs := flag.NewFlagSet("ingest", flag.ExitOnError)
 	source := fs.String("source", "", "ingest one source only")
-	inline := fs.Bool("inline", false, "run the workflow in this process instead of waiting for `itx serve`")
+	inline := fs.Bool("inline", false, "run the workflow in this process instead of waiting for `itx worker`")
 	fs.Bool("all", true, "ingest every configured source (the default)")
 	fs.Bool("wait", true, "wait for the run to finish (the default)")
 	fs.Parse(args)

@@ -5,7 +5,9 @@
 > **Build status (2026-10-31):** phases 0 to 5 are built, and phase 6 except drafts. `make up seed ingest
 > verify` passes from a clean Docker start; every article check passes. Where the build departed from this
 > brief, the brief has been updated and an ADR in `docs/adr/` explains why: own vocabulary generator instead
-> of go-jsonschema (0002), no workflow engine (0003), no oapi-codegen or sqlc (0004). Still open: draft
+> of go-jsonschema (0002), no oapi-codegen or sqlc (0004), and workflow orchestration as its own component apart from the API
+> (0005, superseding 0003: production uses a durable engine such as Temporal or Restate; the reference ships a
+> minimal orchestrator, `itx worker`). Still open: draft
 > generators with the citation check, the Turtle export and SHACL check, a cluster live mode, publishing images.
 > Companion to two raskell.io articles: *IT Intelligence: The Missing Data Layer of Enterprise IT*
 > (`content/articles/it-intelligence.md`) and *Building IT Intelligence: A Reference Implementation in One
@@ -650,7 +652,8 @@ or conventions.
 Apply these to `content/articles/building-it-intelligence.md`. Numbers are what the running system
 produces on the seed after one `make ingest`.
 
-1. **Temporal is gone (ADR 0003).** The shape diagram, the stack table (Temporal moves to alternatives, next
+1. **Superseded by ADR 0005:** orchestration is an intrinsic component, separate from the API, and the
+   article does not name one engine. Original note: **Temporal is gone (ADR 0003).** The shape diagram, the stack table (Temporal moves to alternatives, next
    to Restate), layer five and the `IngestSource` snippet. Replace the snippet with a `runner.Workflow{Steps:
    ...}` definition (`workflows/workflows.go`), describe the runner (two tables, `skip locked`, heartbeat,
    per-step retries, resume), point to `/runs` instead of the Temporal UI, and say when an engine becomes

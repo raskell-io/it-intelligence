@@ -33,7 +33,7 @@ You need Docker. Nothing else, and no API key.
 ```sh
 git clone https://github.com/raskell-io/it-intelligence
 cd it-intelligence
-make up       # PostgreSQL, itx (REST, MCP, workflow runner) and the web UI
+make up       # PostgreSQL, the API (itx serve), the workflow worker (itx worker) and the web UI
 make seed     # register the Kestrel Group sources
 make ingest   # extract, judge, build, score and build artifacts
 make verify   # the resolver against the answer key, the article's claims against the system
@@ -58,9 +58,9 @@ Three places are worth a look after the first ingest:
                              ▼
                   connectors: read, emit observations
                              ▼
-   ┌──────────────────────────── itx (one Go binary) ────────────────────────────┐
+   ┌──────────────────────────── itx: serve + worker ────────────────────────────┐
    │                                                                             │
-   │  workflow runner: Extract ─▶ Judge ─▶ Build ─▶ Score ─▶ Snapshot, insights  │
+   │  orchestrator:    Extract ─▶ Judge ─▶ Build ─▶ Score ─▶ Snapshot, insights  │
    │                                │         │                                  │
    │                     model (recorded,   mappers + resolver:                  │
    │                     local or hosted)   keys ─▶ rules ─▶ inference           │
@@ -103,9 +103,10 @@ docs/          architecture, the Context Model, resolution, scoring, agents, ope
 ```
 
 The stack is open source and unsurprising: LinkML, Go, PostgreSQL, the official MCP Go SDK, Next.js,
-Mermaid. There is no workflow engine: ingestion is a short list of steps, and a ~300-line runner over
-PostgreSQL retries and resumes them (see `docs/adr/0003-no-workflow-engine.md` for when that stops being
-enough).
+Mermaid. Workflow orchestration is its own component: the API starts runs, and a separate worker process
+runs them. In production that role belongs to a durable workflow engine such as Temporal or Restate; the
+reference ships a minimal orchestrator over PostgreSQL behind the same contract, so it runs on a laptop with
+nothing else installed (see `docs/adr/0005-workflow-orchestration-apart-from-the-api.md`).
 
 ## Without Docker for itx and the UI
 

@@ -1,6 +1,6 @@
 # 0003: No workflow engine; a small runner over PostgreSQL
 
-**Status:** accepted, 2026-10-31 (supersedes the brief's Temporal design)
+**Status:** superseded by 0005, 2026-11-15 (was: accepted, 2026-10-31)
 
 **Context.** Ingestion talks to flaky sources and calls models that time out, so it needs per-step retries,
 resumption after a crash, schedules, and a place to see what happened. A durable execution engine (Temporal,
