@@ -1,5 +1,5 @@
 # Tools are pinned here and only here. CI reads the same file (jdx/mise-action).
 [tools]
-go = "1.27.1"
+go = "1.27.5"
 node = "24"
 uv = "0.13.6"
