@@ -1,8 +1,7 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-light.svg">
-    <img src="docs/brand/lockup-dark.svg" alt="it-intelligence" height="56">
-  </picture>
+  <a href="https://raskell.io/articles/it-intelligence/">
+    <img src=".github/assets/banner.png" alt="IT Intelligence, a reference platform: One sourced model of a company's IT." width="100%">
+  </a>
 </p>
 
 <p align="center"><b>A reference Enterprise Context Platform: one sourced model of a company's IT,<br>
